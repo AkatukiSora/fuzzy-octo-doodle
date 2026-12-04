@@ -37,7 +37,7 @@ DB（PostgreSQL）、API、frontend をコンテナで起動し、nginx で本�
 動作確認:
 
 ```bash
-curl -i http://127.0.0.1:3000/api/me       # proxy 経由で backend に届く
+curl -i http://localhost:3000/api/me      # proxy 経由で backend に届く（未認証なら401）
 curl -i http://127.0.0.1:3000/             # proxy 経由で frontend に届く
 curl -i http://127.0.0.1:8080/healthz      # backend に直接。200 が返る
 ```
@@ -58,7 +58,7 @@ curl -i http://127.0.0.1:8080/healthz      # backend に直接。200 が返る
 
 ## 開発用の認証
 
-ComposeはBetter Authを使う。起動前に`.env.example`を参考に、32文字以上のランダムな`BETTER_AUTH_SECRET`をGit対象外の`.env`へ設定する。`/signup`で登録してから`/login`でログインする。詳細は[better-auth.md](better-auth.md)を参照。
+ComposeはBetter Authを使う。起動前に`.env.example`を参考に、32文字以上のランダムな`BETTER_AUTH_SECRET`をGit対象外の`.env`へ設定する。`/signup`で登録してから`/login`でログインする。詳細は[Better Authの手順](../design/better-auth.md)を参照。
 
 seedの固定ユーザーには認証アカウントがないため、そのままではログインできない。認証なしの`GET /api/me`は401になる。状態を変える業務APIでは`Origin`も必要。
 

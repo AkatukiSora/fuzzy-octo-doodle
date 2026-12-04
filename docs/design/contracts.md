@@ -27,7 +27,8 @@
 - `GET /healthz` が HTTP 200 を返す。
 - SIGTERM を受けたら接続を閉じて終了する。
 - 状態をコンテナ内に保存しない。設定は環境変数で受け取る。
-- 長期有効な固定パスワード、アクセスキー、秘密鍵を使わない。DB 認証は実行環境の Workload Identity から得た短期認証情報を使い、DB アクセス実装はアプリケーションロジックから分離する。DB 製品は未選定。
+- 長期有効な固定パスワード、アクセスキー、秘密鍵を使わない。DB アクセス実装はアプリケーションロジックから分離する。DB 認証の設計方針は、実行環境の Workload Identity で得る短期認証情報の使用。
+- 現行のKubernetes構成では、CloudNativePGのPostgreSQLに対し、Secretからマウントされる `DATABASE_PASSWORD_FILE` とTLSを使う。[配備構成](../../infra/README.md#データベース)を参照する。
 
 ## 開発コマンド
 
@@ -40,8 +41,8 @@
 | `mise run typecheck` | 型検査 |
 | `mise run test` | テスト |
 | `mise run build` | ビルド |
-| `mise run ci` | CI と同じ検証（lint、型検査、テスト、ビルド、イメージのビルド。Docker が必要） |
+| `mise run ci` | `verify` ジョブと共有する検証（lint、型検査、テスト、ビルド、イメージのビルド、Atlasチェックサム。Docker が必要） |
 
 ## CI
 
-- Pull Request と `main` への push で `mise run ci` を実行する。クラウド認証は行わない。
+- Pull Request と `main` への push で [CIワークフロー](../../.github/workflows/ci.yml) を実行する。`verify` ジョブは `mise run ci` とfrontendコンテナのHTTPスモークを実行する。`auth` ジョブは専用DBを使った認証・認可の結合テストとブラウザE2Eを実行する。クラウド認証は行わない。

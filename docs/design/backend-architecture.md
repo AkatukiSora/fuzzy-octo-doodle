@@ -1,6 +1,6 @@
 # バックエンドのアーキテクチャ
 
-> ユースケースを実装する人は、先に [オンボーディング資料](onboarding-usecase.md) を読む。
+> ユースケースを実装する人は、先に [オンボーディング資料](../development/onboarding-usecase.md) を読む。
 
 `backend/` はオニオンアーキテクチャで構成する。依存の向きは外側から内側への一方向だけで、内側の層は外側の層を import しない。
 
@@ -15,11 +15,14 @@ infrastructure (DB、Storage、決済の実装)      ├─→ application ─�
 | domain | `backend/src/domain/` | 集約、状態遷移、ポリシー。クラスを使わず、型と関数で構成する | なし（標準ライブラリのみ） |
 | application | `backend/src/application/` | ユースケースと、外部とのインターフェース（port） | domain |
 | infrastructure | `backend/src/infrastructure/` | port の実装（DB、Storage、決済、時計） | application、domain |
-| presentation | `backend/src/presentation/` | HTTP の入出力、認証、DTO への変換、エラーの HTTP 変換 | application |
+| presentation | `backend/src/presentation/` | HTTP の入出力、認証、DTO への変換、エラーの HTTP 変換 | application、domain |
+| composition | `backend/src/composition/` | NestJS モジュールの定義と、port に対する実装の束縛 | presentation、infrastructure、application、domain |
+
+依存方向はbackendのテストに含まれる。[検査の対象と既存例外](../adr/0001-onion-dependency-check.md) を参照する。
 
 ## 依存性の注入（DI）
 
-domain と application は、特定のフレームワークを import しない。
+domain と application のport定義は、特定のフレームワークに依存しない。既存のユースケースとイベント発行クラスは、DIにNestJSのデコレータを使う。
 
 TypeScript の `interface` はコンパイル後に消えるため、実行時に実装を差し込むには別の目印が要る。そこで port ごとに `Symbol` のトークンを定義する。
 
@@ -42,7 +45,7 @@ constructor(@Inject(TASK_REPOSITORY) private readonly tasks: TaskRepository) {}
 { provide: TASK_REPOSITORY, useClass: KyselyTaskRepository }
 ```
 
-`@Inject` は NestJS のデコレータである。「フレームワークに依存しない」のは domain と port の定義であり、ユースケースのクラスに `@Inject` を付ける場合は、そのクラスだけが NestJS に触れる。これも避けたい場合は、ユースケースを素のクラスにして、NestJS のモジュール内の factory（`useFactory`）で組み立てる。
+DIの組み立ては、素のクラスをNestJSのモジュール内の factory（`useFactory`）で生成する形でも行える。
 
 ## ファイル構成と責務
 
@@ -100,28 +103,28 @@ constructor(@Inject(TASK_REPOSITORY) private readonly tasks: TaskRepository) {}
 
 ### application のユースケース（実装先）
 
-`application/usecases/<領域>/<操作>.usecase.ts` に、1ファイル1ユースケースで置く。入力 `<名前>Input`、出力 `<名前>Output` と、それに付随する型は、型の定義を port 側に置く規則に従い、`application/ports/usecases/<操作>.port.ts` に定義する（ID は `TaskId` などの名目型で持つ）。Output は新しい型を作らず、domain の型（`OwnerTaskView`、`FeedItemView` など）をそのまま返す（実体のある型への別名は作らない）。複数のユースケースが共有する表示形は `domain/` に置く。ユースケースのファイルには、`@Injectable()` のクラス `<名前>UseCase` がある。実装するのは `execute` の本体（`todo()` を置き換える）で、入出力の型とコンストラクタ（依存）は先に決めてある。依存を増やすときは、コンストラクタに `@Inject(トークン)` を足す。
+`application/usecases/<領域>/<操作>.usecase.ts` に、1ファイル1ユースケースで置く。入力 `<名前>Input`、出力 `<名前>Output` と、それに付随する型は、型の定義を port 側に置く規則に従い、`application/ports/usecases/<操作>.port.ts` に定義する（ID は `TaskId` などの名目型で持つ）。Output は新しい型を作らず、domain の型（`OwnerTaskView`、`FeedItemView` など）をそのまま返す（実体のある型への別名は作らない）。複数のユースケースが共有する表示形は `domain/` に置く。処理は `@Injectable()` のクラス `<名前>UseCase` の `execute` に置く。依存を増やすときは、コンストラクタに `@Inject(トークン)` を足す。
 
-コントローラ（`presentation/http/<領域>/`）の各ハンドラも `todo()` で、Zod で入力を検証 → `parse*` で名目型にする → `execute` を呼ぶ、の順に実装する。モジュール（`composition/<領域>.module.ts`）に登録済み。ユースケースは、次の流れで書く。
+コントローラ（`presentation/http/<領域>/`）のハンドラは、Zodで入力を検証し、`parse*` で名目型にしてから `execute` を呼ぶ。コントローラは対象領域のモジュールに登録する。ユースケースは、次の流れで書く。
 
 1. 入力を検証する。値は `parse*` を通して名目型にする。
 2. `UnitOfWork.run` の中で、port と domain の関数を呼ぶ。
-3. 遷移関数が返したイベントを、投稿に変換して保存する（通知は今は作らない。モック）。
+3. タスクの遷移関数が返したイベントを、投稿に変換して保存する。
 4. コミット後に、外部への依頼（請求）を行う。
 
-## NestJS の骨格
+## NestJS の構成
 
-| 場所 | 責務 | 担当 |
-|---|---|---|
-| `main.ts` | 起動。`PORT` で待ち受ける | 骨格（済み） |
-| `composition/create-app.ts` | アプリの組み立て。API を `/api` 配下に置く（`/healthz` を除く）。起動とテストの両方で使う | 骨格（済み） |
-| `composition/app.module.ts` | ルートのモジュール。機能のモジュールはここの `imports` に足す | 骨格（済み） |
-| `composition/persistence.module.ts` | DB 接続と、DB・システムに依存する port の束縛 | 骨格（済み） |
-| `composition/auth.module.ts` | 認証ガードと Origin ガードの全体適用 | 骨格（済み） |
-| `presentation/http/errors/` | `DomainError`、`ZodError`、Nest の例外を API のエラーレスポンスに変換する | 骨格（済み） |
-| `presentation/http/auth/` | `@Public()`、`@CurrentUser()`、`SessionAuthGuard`、`OriginGuard` | 実装済み |
-| `infrastructure/auth/` | Better Auth設定と`SessionAuthenticator`の実装 | 実装済み |
-| `infrastructure/system/system.ts` | `Clock` と `IdGenerator` の実装 | 骨格（済み） |
+| 場所 | 責務 |
+|---|---|
+| `main.ts` | 起動。`PORT` で待ち受ける |
+| `composition/create-app.ts` | アプリの組み立て。API を `/api` 配下に置く（`/healthz` を除く）。起動とテストの両方で使う |
+| `composition/app.module.ts` | ルートのモジュール。機能のモジュールはここの `imports` に足す |
+| `composition/persistence.module.ts` | DB 接続と、DB・システムに依存する port の束縛 |
+| `composition/auth.module.ts` | 認証ガードと Origin ガードの全体適用 |
+| `presentation/http/errors/` | `DomainError`、`ZodError`、Nest の例外を API のエラーレスポンスに変換する |
+| `presentation/http/auth/` | `@Public()`、`@CurrentUser()`、`SessionAuthGuard`、`OriginGuard` |
+| `infrastructure/auth/` | Better Auth設定と`SessionAuthenticator`の実装 |
+| `infrastructure/system/system.ts` | `Clock` と `IdGenerator` の実装 |
 
 ### リクエストが処理される流れ
 
@@ -143,13 +146,6 @@ constructor(@Inject(TASK_REPOSITORY) private readonly tasks: TaskRepository) {}
 - `pnpm --filter @app/backend dev` — `tsx watch` で起動する（デコレータを使うため、Node の strip-types は使えない）。DB の接続設定は環境変数で渡す。
 - 本番は `tsc` でビルドし、`node dist/main.js` で起動する。
 - `emitDecoratorMetadata` は使わない。依存は必ず `@Inject(トークン)` で明示する。
-
-### 実装を引き継ぐ箇所の目印
-
-本体が未実装の関数は `todo("名前")`（`application/shared/todo.ts`）を返す。`todo` は `never` を返すので、型検査は通る。
-
-- 残りの数: `grep -r "todo(" backend/src | wc -l`
-- 実装したら `todo(` を消す。完了の条件は、`todo(` が残っていないことと、型検査・lint・ビルドが通ること。
 
 ### 認証の方針
 
@@ -429,7 +425,7 @@ const objection = createObjection(
      - 使わない値は省略せず `null` にする。型 `RequestPayloads` が、操作ごとに許す項目を決めている（余分な項目や `undefined` は型エラー）。
      - 含めるのは、操作の意味を決める入力。含めないのは、`Idempotency-Key`、利用者 ID、時刻、乱数など。文字列は加工しない。
      - 規則を変えると既存の記録と一致しなくなるため、変更には互換性の判断が要る。
-8. 通知を作るときは、`deduplicationKey` で重複を防ぐ（通知は今は作らないため、現時点では使わない）。キーは「種別:タスク ID:審査回」のように、同じ出来事から必ず同じ文字列になる形にする。ジョブが再実行されても、通知は1件になる。
+8. 通知を作るときは、`deduplicationKey` で重複を防ぐ。キーは「種別:タスク ID:審査回」のように、同じ出来事から必ず同じ文字列になる形にする。フレンド申請の通知では `NotificationRepository.insertIfAbsent` に渡している。
 
 ### 時刻・ID・値
 
@@ -484,4 +480,4 @@ domain と application は `DomainError`（`code`、`message`、`details`）を�
 
 - 認証の追加機能（メール確認・パスワード再設定のメール送信、OAuth、既存seedユーザーの移行方法）。
 - 通知・自分の情報の API の経路（`/api/notifications`、`/api/me` 以下）は暫定。API 設計書と食い違う場合は設計書に合わせる。
-- 通知の範囲。今は通知を作らず（モック）、`TaskEventPublisher` は投稿だけを保存する。通知を始めるときに、種別（現在の5種は暫定）、宛先、文面を決める。
+- タスクイベントの通知範囲。現在の `TaskEventPublisher` は投稿だけを保存する。タスクイベントから通知を作る場合は、種別、宛先、文面を決める。

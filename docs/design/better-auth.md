@@ -39,17 +39,17 @@ SQLをレビューしてから実行する。本番DBへの自動適用は実装
 
 ## 検証
 
-専用の使い捨てPostgreSQLを起動してAtlasを適用する。認証HTTPテストは`DONEE_AUTH_TEST_PORT`を明示したときだけ、`127.0.0.1:<port>/donee_auth_test`へ接続する。通常の`DATABASE_*`は接続先として使用しない。実行例（backend内）:
+専用の使い捨てPostgreSQLを起動してAtlasを適用する。設定と起動順は[CIの `auth` ジョブ](../../.github/workflows/ci.yml)を参照する。認証HTTPテストは`DONEE_AUTH_TEST_PORT`を明示したときだけ、`127.0.0.1:<port>/donee_auth_test`へ接続する。通常の`DATABASE_*`は接続先として使用しない。リポジトリルートからの実行例を示す。
 
 ```bash
-DONEE_AUTH_TEST_PORT=55437 pnpm exec tsx --test src/better-auth.test.ts
+DONEE_AUTH_TEST_PORT=55437 pnpm --filter @app/backend exec tsx --test src/better-auth.test.ts
 ```
 
 ブラウザテストはfrontendを`localhost:3000`、上記使い捨てDBへ接続するbackendを`127.0.0.1:55438`（`BETTER_AUTH_URL=http://localhost:3000`、固定ユーザー未設定）で起動して、frontend内で実行する。
 
 ```bash
-pnpm exec playwright install chromium
-pnpm test:auth-ui
+pnpm --filter @app/frontend exec playwright install chromium
+pnpm --filter @app/frontend test:auth-ui
 ```
 
 Playwrightは`/api/*`を実際のbackendへ転送する。認証APIの応答はモックしない。PC・スマートフォン幅で登録、同意、ログイン、リロード、確認モーダル、ログアウトを検証する。デプロイ済み環境には実行しない。

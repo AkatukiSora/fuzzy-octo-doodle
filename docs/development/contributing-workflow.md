@@ -43,7 +43,7 @@ git switch -c feat/<Issue 番号>-<内容の短い英語>
 ## 3. 実装して確認する
 
 1. 開発環境を起動する: `docker compose up --build --watch`(`backend/src` を変更すると自動で反映される)。
-2. [onboarding-usecase.md](onboarding-usecase.md) の「実装の進め方」に沿って、`todo(` を実装に置き換える。
+2. [onboarding-usecase.md](onboarding-usecase.md) の「実装の進め方」に沿って、Issueの対象範囲を実装する。
 3. `curl` で動作を確認する。確認した手順と結果を、PR に書くために控えておく。
 4. PR の前に、リポジトリのルートで次の 4 つを実行し、すべて成功させる。
 

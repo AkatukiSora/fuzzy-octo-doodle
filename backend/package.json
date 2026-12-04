@@ -10,7 +10,8 @@
     "start": "node dist/main.js",
     "job": "node dist/jobs-main.js",
     "dev:job": "tsx src/jobs-main.ts",
-    "test": "tsx --test src/*.test.ts && node --test scripts/*.test.mjs"
+    "test": "tsx --test src/*.test.ts && node --test scripts/*.test.mjs",
+    "coverage": "node --import tsx --test --experimental-test-coverage --test-coverage-include=src/** --test-coverage-include=scripts/** --test-coverage-exclude=**/*.test.* --test-coverage-exclude=src/domain/type-guarantees.ts \"src/*.test.ts\" \"scripts/*.test.mjs\""
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1161.0",

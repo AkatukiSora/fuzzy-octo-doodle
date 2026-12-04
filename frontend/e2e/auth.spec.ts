@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
-// Run against an isolated local DB/API (see docs/better-auth.md).
+// Run against an isolated local DB/API (see docs/design/better-auth.md).
 // Forward real requests to the API; no auth response or session is mocked.
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/**", async (route) => {

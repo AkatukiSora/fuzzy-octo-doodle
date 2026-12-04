@@ -17,7 +17,7 @@ import type {
  *
  * 全体の流れ: コントローラが `@Param` などの文字列をここで名目型にする → ユースケースの Input に入れる。
  * 形式が不正なら DomainError("VALIDATION_ERROR")（400）になり、DB に不正な値が届かない。
- * `brandAs` を使うのは、検証を済ませたこのファイルの中に限る（docs/backend-architecture.md の規約 14）。
+ * `brandAs` を使うのは、検証を済ませたこのファイルの中に限る（docs/design/backend-architecture.md の規約 14）。
  */
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

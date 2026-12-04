@@ -1,4 +1,4 @@
-// Keep answers aligned with these implementations; sources are documented in docs/help-contact-pages.md.
+// Keep answers aligned with these implementations. See docs/design/help-contact-pages.md for sources.
 export const helpCategories = [
   { id: "tasks", label: "タスク作成", items: [
     { question: "タスクの期限とペナルティ金額はどう設定しますか？", answer: "タスクの期限は作成時点から10分〜72時間、ペナルティ金額は100〜10,000円の整数で設定できます。タイトル、達成条件などを入力し、内容を確認してから作成してください。", href: "/tasks/create", linkLabel: "タスクを作成する" },
