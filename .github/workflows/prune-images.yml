@@ -1,0 +1,38 @@
+name: Prune images
+
+# GHCR のパッケージバージョンを定期的に削除する。各イメージは、タグ付きの新しい 10 件を残す。
+# タグなしのバージョンは、残すマルチアーキ index や attestation から参照されていなければ削除する。
+# `main` は可変タグで、常に最新のバージョンに付くため、削除対象にならない。
+
+on:
+  schedule:
+    - cron: "17 18 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 削除せず、削除対象のバージョンだけを表示する。
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: prune-images
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      packages: write
+    steps:
+      - uses: snok/container-retention-policy@d3bdcf5ce9b05f685154e4a16c39233b245e3d53 # v3.1.0
+        with:
+          account: user
+          token: ${{ secrets.GITHUB_TOKEN }}
+          image-names: fuzzy-octo-doodle-backend fuzzy-octo-doodle-frontend fuzzy-octo-doodle-migrate
+          keep-n-most-recent: 10
+          cut-off: 1d
+          timestamp-to-use: created_at
+          dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
