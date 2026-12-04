@@ -25,24 +25,14 @@ jobs:
       packages: write
     steps:
       # リリースタグ（vX.Y.Z、-rc、-beta）を持たないバージョンを削除する。
-      # タグなしのバージョンに加え、コミット SHA やビルド日時だけがタグのバージョンも対象にする。
-      - name: Delete non-release versions
+      # `!v*` はタグなしのバージョンも選択する。
+      - name: Delete untagged and non-release versions
         uses: snok/container-retention-policy@d3bdcf5ce9b05f685154e4a16c39233b245e3d53 # v3.1.0
         with:
           account: user
           token: ${{ secrets.GITHUB_TOKEN }}
           image-names: fuzzy-octo-doodle-backend fuzzy-octo-doodle-frontend fuzzy-octo-doodle-migrate
           image-tags: "!v*"
-          cut-off: 30d
-          timestamp-to-use: created_at
-          dry-run: true
-      - name: Delete untagged versions
-        uses: snok/container-retention-policy@d3bdcf5ce9b05f685154e4a16c39233b245e3d53 # v3.1.0
-        with:
-          account: user
-          token: ${{ secrets.GITHUB_TOKEN }}
-          image-names: fuzzy-octo-doodle-backend fuzzy-octo-doodle-frontend fuzzy-octo-doodle-migrate
-          tag-selection: untagged
           cut-off: 30d
           timestamp-to-use: created_at
           dry-run: true
