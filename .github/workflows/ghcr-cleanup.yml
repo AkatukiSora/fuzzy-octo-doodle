@@ -1,9 +1,10 @@
 name: GHCR cleanup
 
-# 作成から 30 日を過ぎた GHCR のパッケージバージョンを削除する。
-# リリースタグ（vX.Y.Z、-rc、-beta）だけをタグ付きとして扱い、30 日を過ぎたもののうち新しい 3 件を残す。
-# タグなし、およびコミット SHA やビルド日時だけがタグのバージョンは、タグなしと同じ扱いにする。
-# マルチアーキの子 manifest は、アクションが自動で保護する。
+# 作成から 30 日を過ぎた GHCR のパッケージバージョンを削除する。ただし、次は残す。
+#   - vX.Y.Z（-rc、-beta を含む）のタグを持つバージョン。常に残す。
+#   - それ以外のバージョンのうち、新しい 3 件。
+# タグなし、およびコミット SHA やビルド日時だけがタグのバージョンは削除する。
+# 残すバージョンのマルチアーキの子 manifest は、アクションが自動で保護する。
 # 現在は dry-run を有効にしている。実行結果を確認してから `dry-run` を false にする。
 
 on:
@@ -24,8 +25,7 @@ jobs:
     permissions:
       packages: write
     steps:
-      # リリースタグ（vX.Y.Z、-rc、-beta）を持たないバージョンを削除する。
-      # `!v*` はタグなしのバージョンも選択する。
+      # `!v*` はタグなしのバージョンも選択する。`v*` のタグを持つバージョンは選択しない。
       - name: Delete untagged and non-release versions
         uses: snok/container-retention-policy@d3bdcf5ce9b05f685154e4a16c39233b245e3d53 # v3.1.0
         with:
@@ -33,17 +33,6 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           image-names: fuzzy-octo-doodle-backend fuzzy-octo-doodle-frontend fuzzy-octo-doodle-migrate
           image-tags: "!v*"
-          cut-off: 30d
-          timestamp-to-use: created_at
-          dry-run: true
-      # リリースタグを持つバージョンは、30 日を過ぎたもののうち新しい 3 件を残す。
-      - name: Delete old release versions
-        uses: snok/container-retention-policy@d3bdcf5ce9b05f685154e4a16c39233b245e3d53 # v3.1.0
-        with:
-          account: user
-          token: ${{ secrets.GITHUB_TOKEN }}
-          image-names: fuzzy-octo-doodle-backend fuzzy-octo-doodle-frontend fuzzy-octo-doodle-migrate
-          image-tags: "v*"
           cut-off: 30d
           timestamp-to-use: created_at
           keep-n-most-recent: 3
