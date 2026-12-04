@@ -42,5 +42,5 @@ images:
     newTag: 20261204162219-137ddde
     newName: ghcr.io/akatukisora/fuzzy-octo-doodle-frontend
   - name: ghcr.io/akatukisora/fuzzy-octo-doodle-migrate
-    newTag: 20261204162219-137ddde
+    newTag: 20261204181626-d5373c8
     newName: ghcr.io/akatukisora/fuzzy-octo-doodle-migrate
