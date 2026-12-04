@@ -1,0 +1,34 @@
+name: GHCR cleanup
+
+# 作成から 30 日を過ぎた GHCR のパッケージバージョンを削除する。
+# 30 日を過ぎたもののうち、タグ付きの新しい 3 件は残す。
+# マルチアーキの子 manifest は、アクションが自動で保護する。
+# 現在は dry-run を有効にしている。実行結果を確認してから `dry-run` を false にする。
+
+on:
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ghcr-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      packages: write
+    steps:
+      - uses: snok/container-retention-policy@d3bdcf5ce9b05f685154e4a16c39233b245e3d53 # v3.1.0
+        with:
+          account: user
+          token: ${{ secrets.GITHUB_TOKEN }}
+          image-names: fuzzy-octo-doodle-backend fuzzy-octo-doodle-frontend fuzzy-octo-doodle-migrate
+          cut-off: 30d
+          timestamp-to-use: created_at
+          keep-n-most-recent: 3
+          dry-run: true
