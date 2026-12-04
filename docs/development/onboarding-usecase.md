@@ -16,7 +16,6 @@ Issue に割り当てられたユースケース(と、その HTTP コントロ�
 | `parse*` | 文字列などを、検証して名目型にする関数。`parseUserId(raw)`。形式が違えば `DomainError("VALIDATION_ERROR")`。 |
 | `DomainError` | 業務上の失敗(見つからない、権限がない、など)。`code` を持つ。HTTP のステータスへの変換は例外フィルタが行う。 |
 | 冪等性 | 同じ `Idempotency-Key` の再送で、同じ結果になること。対象の操作だけ。`hashRequest` を使う。 |
-| `todo("名前")` | 「ここを実装する」という印。実行すると未実装エラーになる。あなたの仕事は、これを 0 件にすること。 |
 
 ## 2. 1 つのリクエストが通る道筋
 
@@ -32,17 +31,15 @@ Issue に割り当てられたユースケース(と、その HTTP コントロ�
 HTTP → ガード(Origin、認証) → コントローラ(検証) → ユースケース(手順) → domain(ルール) / port(保存)
 ```
 
-全体の図は [backend-architecture.md](backend-architecture.md) の「リクエストが処理される流れ」を読む。
+全体の図は [バックエンドのアーキテクチャ](../design/backend-architecture.md#リクエストが処理される流れ) を読む。
 
 ## 3. 実装の進め方
 
-1. Issue の「変更するファイル」を開く。先頭の JSDoc に、責務、全体の流れ、「処理」の手順、失敗の一覧が書いてある。
-2. `grep -n "todo(" <ファイル>` で、実装する場所を探す。
-3. 「処理」の番号の順に、そのまま実装する。コメントにある関数の名前(`parse*`、`authorize*`、`expect*` など)は、そのまま使う。使い方は [backend-architecture.md](backend-architecture.md) の「実装に影響する関数の使い方」にある。
-4. コントローラでは、入力を Zod で検証し、`parse*Id` などで名目型にしてから、ユースケースの `execute` に渡す。
-5. 実装が終わったら、`todo(` が消えたことを確認する。
-6. 検証する(次の「4. 動作確認」)。
-7. PR を出す。手順は [contributing-workflow.md](contributing-workflow.md)(最初は Draft で作る)。説明に、動作確認の手順と結果を書く。
+1. Issueの変更範囲と対象ファイルを確認する。ユースケースとコントローラのJSDocから、責務、現在の処理、失敗時の扱いを確認する。
+2. 既存の `parse*`、`authorize*`、`expect*` などを使って実装する。使い方は [バックエンドのアーキテクチャ](../design/backend-architecture.md#実装に影響する関数の使い方) を参照する。
+3. コントローラでは、入力をZodで検証し、`parse*Id` などで名目型にしてからユースケースの `execute` に渡す。
+4. 検証する（次の「4. 動作確認」）。
+5. PRを出す場合は [チーム開発規約](contributing-workflow.md) に従ってDraftで作り、動作確認の手順と結果を書く。
 
 コントローラの検証の例:
 
@@ -60,9 +57,12 @@ const body = Body.parse(rawBody); // 形が違えば ZodError になり、自動
 環境の準備は [backend-dev-environment.md](backend-dev-environment.md) を読む(Docker Engine が必要)。
 
 ```bash
-docker compose up --build --watch          # DB と API を起動。backend/src の変更は自動で反映される
-curl -i http://127.0.0.1:8080/api/me       # 開発用の認証で、固定の利用者として呼べる
+docker compose up --build --watch       # .envを設定してから開発環境を起動
+curl -i http://127.0.0.1:8080/healthz    # APIの起動を確認（200）
+curl -i http://localhost:3000/api/me    # 未認証時の応答を確認（401）
 ```
+
+認証付きの `GET /api/me` は、`http://localhost:3000/signup` で登録し、`/login` でログインしてから、同じブラウザで `/api/me` を開いて確認する。[Better Authの手順](../design/better-auth.md) も参照できる。
 
 PR の前に、リポジトリのルートで次の 4 つを実行して、すべて成功させる。
 

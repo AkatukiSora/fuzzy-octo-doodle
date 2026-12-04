@@ -18,7 +18,7 @@ FAQデータは `frontend/src/lib/helpContent.ts` にまとめている。外部
 | 証拠提出 | JPEG/PNG/WebP、1〜3枚、期限までに開始、開始済みでも期限+5分までに完了 | `frontend/src/components/evidence/EvidenceInitial.tsx`、`backend/src/domain/evidence/upload-session.ts`、`backend/src/domain/task/task.ts` |
 | 異議申し立て | フレンドの審査中タスク、期限内、本人のタスクは不可、初回は追加証拠待ちへ | `backend/src/application/usecases/objections/create-objection.usecase.ts`、`backend/src/domain/task/task.ts` |
 | フレンド | 招待リンク→申請→承認、ブロックで関係解除、解除で自動復元しない | `frontend/src/lib/friendInviteApi.ts`、`frontend/src/lib/friendsApi.ts`、`frontend/src/components/friends/FriendDetailContent.tsx` |
-| 決済 | 取得・変更・再試行・問い合わせ送信は準備中、決済/タスク/問い合わせ状態は独立 | `frontend/src/lib/paymentApi.ts`、`frontend/src/lib/payments.ts`、`docs/payment-pages.md` |
+| 決済 | 取得・変更・再試行・問い合わせ送信は準備中、決済/タスク/問い合わせ状態は独立 | `frontend/src/lib/paymentApi.ts`、`frontend/src/lib/payments.ts`、[決済関連画面](payment-pages.md) |
 | アカウント設定 | プロフィール編集導線、メール・パスワード・再設定・通知変更は準備中 | `frontend/src/app/(main)/mypage/profile/edit/page.tsx`、`frontend/src/app/(main)/mypage/account/page.tsx`、`frontend/src/app/(main)/mypage/notifications/page.tsx` |
 
 ## 入力・未実装機能
@@ -30,7 +30,7 @@ FAQデータは `frontend/src/lib/helpContent.ts` にまとめている。外部
 - `frontend/src/lib/contactApi.ts` に送信と信頼できる受付結果取得の接続境界を用意。現段階では両方ともunavailableを返す。完了メッセージは将来のAPIが返した受付情報がある場合だけ描画できる型・コンポーネント構成にしている。
 - API接続時には、認証付き送信・画像アップロード・受付情報の取得・失敗時の処理を追加する必要がある。今回はバックエンド・API・DBを変更していない。
 
-## 検証
+## 実装時の検証
 
 - フロントエンド63テスト。必須項目・1000/1001文字・共有画像検証・API未実装時の非成功を含む。
 - Edge/Playwrightで3画面×320/375/390/430/768/1440pxの18ケースを確認。FAQを全件開いた場合にも横はみ出しなし。

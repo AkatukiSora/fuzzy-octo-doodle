@@ -8,7 +8,7 @@ import type { ErrorCode } from "../../../domain/shared/errors.ts";
  * domain と application は HTTP を知らないので、この対応は presentation 層（ここ）だけが持つ。
  *
  * 型による保証: `Record<ErrorCode, number>` なので、`ErrorCode` に値を足すと、ここにも足さない限りコンパイルできない。
- * 対応表は docs/backend-architecture.md の「エラーの扱い」と同じ。
+ * 対応表は docs/design/backend-architecture.md の「エラーの扱い」と同じ。
  */
 export const HTTP_STATUS_BY_ERROR_CODE = {
   VALIDATION_ERROR: 400,

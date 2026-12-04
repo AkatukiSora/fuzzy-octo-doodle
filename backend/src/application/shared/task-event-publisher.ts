@@ -25,7 +25,7 @@ import type { TaskEvent } from "../../domain/task/task-events.ts";
  * → `TaskRepository.save` で next を保存する → この `publish(tx, events)` を同じトランザクションで呼ぶ。
  * 呼び出し元: CreateTask、CompleteEvidenceUpload、CreateObjection、WithdrawObjection、定期ジョブ。
  *
- * 実装の方針（対応表は docs/backend-architecture.md の「ユースケースと使う部品」）:
+ * 実装の方針（対応表は docs/design/backend-architecture.md の「ユースケースと使う部品」）:
  * - TaskCreated → 投稿 `created`
  * - InitialEvidenceSubmitted → 投稿 `reported`
  * - TaskFinalized(failed) → 投稿 `failed`

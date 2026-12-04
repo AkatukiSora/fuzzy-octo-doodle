@@ -8,6 +8,7 @@
     "build": "next build",
     "typecheck": "tsc --noEmit",
     "test": "node --test src/lib/*.test.ts",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=src/lib/** --test-coverage-exclude=**/*.test.* \"src/lib/*.test.ts\"",
     "test:auth-ui": "playwright test"
   },
   "dependencies": {
